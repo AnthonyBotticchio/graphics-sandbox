@@ -75,7 +75,11 @@ namespace engine
             }
 
           private:
-            Connection( const std::shared_ptr<State>& state, const std::shared_ptr<Slot>& slot ) : m_state( state ), m_slot( slot ) {}
+            Connection( const std::shared_ptr<State>& state, const std::shared_ptr<Slot>& slot )
+                : m_state( state )
+                , m_slot( slot )
+            {
+            }
 
             std::weak_ptr<State> m_state;
             std::weak_ptr<Slot> m_slot;
@@ -95,7 +99,7 @@ namespace engine
             if( !callback )
                 throw std::invalid_argument( "Event callback must not be empty" );
 
-            std::lock_guard<std::mutex> lock( m_mutex );
+            std::lock_guard<decltype( m_mutex )> lock( m_mutex );
             auto slot = std::make_shared<Slot>( Slot{ std::move( callback ) } );
             m_state->slots.push_back( slot );
             return Connection( m_state, slot );
@@ -106,7 +110,7 @@ namespace engine
         // Arguments are shared with all listeners; exceptions propagate to the caller.
         void dispatch( Args... args ) const
         {
-            std::lock_guard<std::mutex> lock( m_mutex );
+            std::lock_guard<decltype( m_mutex )> lock( m_mutex );
             for( const auto& slot : m_state->slots )
             {
                 if( slot->connected )
@@ -116,7 +120,7 @@ namespace engine
 
         void clear() noexcept
         {
-            std::lock_guard<std::mutex> lock( m_mutex );
+            std::lock_guard<decltype( m_mutex )> lock( m_mutex );
             const auto& slots = std::exchange( m_state->slots, {} );
             for( const auto& slot : slots )
                 slot->connected = false;

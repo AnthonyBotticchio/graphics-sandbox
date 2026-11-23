@@ -11,11 +11,17 @@ extern "C"
 
 namespace engine
 {
-    bool Application::initialize( int width, int height, const char* title )
+    bool Application::initialize( MTL::Device* device, int width, int height, const char* title )
     {
         if( m_initialized )
         {
             SDL_Log( "Application is already initialized" );
+            return false;
+        }
+
+        if( !device )
+        {
+            SDL_Log( "Application requires a Metal device" );
             return false;
         }
 
@@ -32,7 +38,8 @@ namespace engine
         m_initialized = true;
 
 #ifdef __APPLE__
-        m_window = SDL_CreateWindow( title, width, height, SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY );
+        m_window = SDL_CreateWindow( title, width, height,
+                                     SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY );
         if( !m_window )
             return initializationFailed( "SDL_CreateWindow" );
 
@@ -44,6 +51,13 @@ namespace engine
         if( !m_layer )
             return initializationFailed( "SDL_Metal_GetLayer" );
 
+        m_device = NS::RetainPtr( device );
+        m_layer->setPixelFormat( MTL::PixelFormatBGRA8Unorm );
+        m_layer->setFramebufferOnly( true );
+        m_layer->setDisplaySyncEnabled( true );
+        m_layer->setDevice( m_device.get() );
+
+        log_info( "Metal Device: %s", device->name()->utf8String() );
         log_info( "Metal application initialized" );
 #endif
 
@@ -69,6 +83,7 @@ namespace engine
             SDL_Metal_DestroyView( view );
         if( auto* window = std::exchange( m_window, nullptr ) )
             SDL_DestroyWindow( window );
+        m_device.reset();
 
         m_width          = 0;
         m_height         = 0;
@@ -120,12 +135,14 @@ namespace engine
         return m_mouseMotion.addCallback( std::move( callback ) );
     }
 
-    Application::MouseButtonEvent::Connection Application::addMouseButtonDownCallback( MouseButtonEvent::Callback callback )
+    Application::MouseButtonEvent::Connection
+        Application::addMouseButtonDownCallback( MouseButtonEvent::Callback callback )
     {
         return m_mouseButtonDown.addCallback( std::move( callback ) );
     }
 
-    Application::MouseButtonEvent::Connection Application::addMouseButtonUpCallback( MouseButtonEvent::Callback callback )
+    Application::MouseButtonEvent::Connection
+        Application::addMouseButtonUpCallback( MouseButtonEvent::Callback callback )
     {
         return m_mouseButtonUp.addCallback( std::move( callback ) );
     }
@@ -135,7 +152,8 @@ namespace engine
         return m_mouseWheel.addCallback( std::move( callback ) );
     }
 
-    Application::MouseButtonEvent::Connection Application::addMouseClickCallback( MouseButtonEvent::Callback callback, Uint8 button )
+    Application::MouseButtonEvent::Connection Application::addMouseClickCallback( MouseButtonEvent::Callback callback,
+                                                                                  Uint8 button )
     {
         if( !callback )
             throw std::invalid_argument( "Mouse click callback must not be empty" );
@@ -166,7 +184,8 @@ namespace engine
         }
 
         const Uint64 now = SDL_GetTicksNS();
-        const float dt   = std::min( static_cast<float>( now - m_lastFrameTicks ) / 1e9f, 0.033f ); // minimize steps to 0.033s
+        const float dt =
+            std::min( static_cast<float>( now - m_lastFrameTicks ) / 1e9f, 0.033f ); // minimize steps to 0.033s
         m_lastFrameTicks = now;
 
         if( m_width <= 0 || m_height <= 0 || ( SDL_GetWindowFlags( m_window ) & SDL_WINDOW_MINIMIZED ) )
@@ -208,6 +227,11 @@ namespace engine
     int Application::drawableHeight() const
     {
         return m_height;
+    }
+
+    MTL::Device* Application::device() const
+    {
+        return m_device.get();
     }
 
     CA::MetalLayer* Application::metalLayer() const
