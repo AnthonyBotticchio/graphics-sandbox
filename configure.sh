@@ -16,11 +16,22 @@ general() {
 linux() {
     echo "Configuring Linux..."
 
-    if ! command -v apt >/dev/null 2>&1; then
-        echo "apt is required for this Linux setup. Install dependencies manually for this distro."
+    if command -v apt >/dev/null 2>&1; then
+        linux_apt
+    elif command -v dnf >/dev/null 2>&1; then
+        linux_dnf
+    else
+        echo "apt or dnf is required for this Linux setup. Install dependencies manually for this distro."
         exit 1
     fi
 
+    if ! pkg-config --atleast-version=3.4 glfw3; then
+        echo "GLFW 3.4+ with Wayland support is required. Upgrade the GLFW development package." >&2
+        return 1
+    fi
+}
+
+linux_apt() {
     # Install dependencies
     DEPENDENCIES=(
         git
@@ -46,11 +57,31 @@ linux() {
     fi
 
     sudo apt install -y --no-install-recommends "${DEPENDENCIES[@]}"
+}
 
-    if ! pkg-config --atleast-version=3.4 glfw3; then
-        echo "GLFW 3.4+ with Wayland support is required. Upgrade libglfw3-dev." >&2
-        return 1
-    fi
+linux_dnf() {
+    # Install dependencies
+    # Fedora's "slang" package is the unrelated S-Lang library, not the shader compiler.
+    DEPENDENCIES=(
+        git
+        pkgconf-pkg-config
+        mesa-libGL-devel
+        mesa-libEGL-devel
+        glfw-devel
+        glm-devel
+        vulkan-headers
+        vulkan-loader-devel
+        glslc
+        cmake
+        ninja-build
+        clang-tools-extra
+        gcc
+        gcc-c++
+        make
+        yaml-cpp-devel
+    )
+
+    sudo dnf install -y --setopt=install_weak_deps=False "${DEPENDENCIES[@]}"
 }
 
 macos() {
