@@ -15,7 +15,8 @@ extern "C"
 
 namespace engine
 {
-    ShaderProgram::ShaderProgram( const char* vertexPath, const char* fragmentPath, const std::vector<const char*>& feedbackOutputs )
+    ShaderProgram::ShaderProgram( const char* vertexPath, const char* fragmentPath,
+                                  const std::vector<const char*>& feedbackOutputs )
     {
         const std::string vertexSource = loadShaderSource( vertexPath );
         const char* vertexText         = vertexSource.c_str();
@@ -164,14 +165,15 @@ namespace engine
         return success;
     }
 
-    GLuint ShaderProgram::createShaderProgram( const std::vector<GLuint>& shaders, const std::vector<const char*>& feedbackOutputs )
+    GLuint ShaderProgram::createShaderProgram( const std::vector<GLuint>& shaders,
+                                               const std::vector<const char*>& feedbackOutputs )
     {
         GLuint program = glCreateProgram();
 
         if( !feedbackOutputs.empty() )
         {
-            glTransformFeedbackVaryings( program, static_cast<GLsizei>( feedbackOutputs.size() ), feedbackOutputs.data(),
-                                         GL_INTERLEAVED_ATTRIBS );
+            glTransformFeedbackVaryings( program, static_cast<GLsizei>( feedbackOutputs.size() ),
+                                         feedbackOutputs.data(), GL_INTERLEAVED_ATTRIBS );
         }
 
         for( const GLuint& shader : shaders )

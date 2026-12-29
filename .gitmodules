@@ -1,6 +1,3 @@
-[submodule "external/engine"]
-	path = external/engine
-	url = git@github.com:ebajec/engine.git
 [submodule "external/metal-cpp"]
 	path = external/metal-cpp
 	url = git@github.com:apple/metal-cpp.git

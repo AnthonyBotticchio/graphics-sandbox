@@ -129,8 +129,4 @@ if(APPLE)
     add_subdirectory(metal)
 endif()
 
-if(NOT WIN32)
-    add_subdirectory(vulkan)
-endif()
-
 add_subdirectory(external SYSTEM)

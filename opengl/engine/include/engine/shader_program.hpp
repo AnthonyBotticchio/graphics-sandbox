@@ -14,7 +14,8 @@ namespace engine
     class ShaderProgram
     {
       public:
-        ShaderProgram( const char* vertexPath, const char* fragmentPath = nullptr, const std::vector<const char*>& feedbackOutputs = {} );
+        ShaderProgram( const char* vertexPath, const char* fragmentPath = nullptr,
+                       const std::vector<const char*>& feedbackOutputs = {} );
         virtual ~ShaderProgram();
 
         ShaderProgram( const ShaderProgram& )            = delete;
@@ -65,7 +66,8 @@ namespace engine
         GLuint createShader( const GLenum type, const GLsizei count, const char* const* shaderSource );
         bool shaderCompileCheck( const GLuint shader );
         bool shaderLinkCheck( const GLuint program );
-        GLuint createShaderProgram( const std::vector<GLuint>& shaders, const std::vector<const char*>& feedbackOutputs );
+        GLuint createShaderProgram( const std::vector<GLuint>& shaders,
+                                    const std::vector<const char*>& feedbackOutputs );
 
         mutable std::unordered_map<std::string, GLint> m_uniformCache;
         GLuint m_program = 0;
